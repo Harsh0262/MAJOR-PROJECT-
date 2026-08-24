@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: #050505;
+    color: #e5e5e5;
+  }
+}
+
+.font-serif {
+  font-family: 'Instrument Serif', Georgia, serif;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Custom sleek scrollbar for Sophisticated Dark theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1a1a1a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #262626;
+}
+
+@keyframes laserSweepKeyframe {
+  0% {
+    top: 0%;
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    top: 98%;
+    opacity: 0.8;
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes radarPulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+}
+
+.animate-laser-sweep {
+  animation: laserSweepKeyframe 2.8s linear infinite alternate;
+}
+
+.animate-spin-slow {
+  animation: spinSlow 12s linear infinite;
+}
+
+.animate-radar-pulse {
+  animation: radarPulse 2s ease-in-out infinite;
+}
+
+/* Print Styles for High-Quality Medical Diagnostic Reports */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11pt !important;
+  }
+
+  /* Hide navigation, sidebars, headers, and UI controls when printing */
+  header,
+  nav,
+  aside,
+  .no-print,
+  button,
+  input,
+  .print-hidden {
+    display: none !important;
+  }
+
+  /* Force printable report container to expand cleanly */
+  .printable-report-area {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background-color: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .printable-report-area * {
+    color: #111111 !important;
+    border-color: #d1d5db !important;
+    background-color: transparent !important;
+  }
+
+  .printable-report-header {
+    border-bottom: 2px solid #f27d26 !important;
+    padding-bottom: 12px !important;
+  }
+
+  .printable-accent-box {
+    border: 1px solid #f27d26 !important;
+    background-color: #fcf8f5 !important;
+  }
+
+  /* Page break rules */
+  .page-break-inside-avoid {
+    page-break-inside: avoid !important;
+  }
+}
+
