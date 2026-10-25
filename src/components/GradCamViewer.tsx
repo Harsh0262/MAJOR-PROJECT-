@@ -14,10 +14,10 @@ import {
   Columns,
   Square,
   Scaling,
-  Zap,
-  Crosshair,
-  Activity,
-  Target,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react';
 import { ScanAnalysis } from '../types';
 import { generateMedicalScanSvg } from '../data/mockData';
@@ -47,9 +47,8 @@ export const GradCamViewer: React.FC<GradCamViewerProps> = ({
   const [fitMode, setFitMode] = useState<'contain' | 'cover' | 'actual'>('contain');
   const [showSizeMenu, setShowSizeMenu] = useState(false);
 
-  // Live DICOM Laser Sweep & Radar Lesion Reticle States
-  const [laserSweep, setLaserSweep] = useState(false);
-  const [radarTarget, setRadarTarget] = useState(true);
+  const [showViewerControls, setShowViewerControls] = useState(true);
+  const [showScanMetadata, setShowScanMetadata] = useState(true);
 
   const handleReset = () => {
     setZoomLevel(1);
@@ -116,34 +115,6 @@ export const GradCamViewer: React.FC<GradCamViewerProps> = ({
           </span>
         </h3>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Laser Sweep Scanner Toggle Button */}
-          <button
-            onClick={() => setLaserSweep(!laserSweep)}
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-mono border transition-all flex items-center gap-1.5 cursor-pointer ${
-              laserSweep
-                ? 'bg-[#38bdf8] text-black font-bold border-[#38bdf8] shadow-lg shadow-[#38bdf8]/20 animate-pulse'
-                : 'bg-[#111111] text-[#38bdf8] border-[#262626] hover:border-[#38bdf8]/50'
-            }`}
-            title="Toggle Live DICOM Laser Sweep Scanner"
-          >
-            <Zap className="w-3.5 h-3.5 text-[#38bdf8]" />
-            <span>Laser Sweep</span>
-          </button>
-
-          {/* Radar Lesion Reticle Toggle Button */}
-          <button
-            onClick={() => setRadarTarget(!radarTarget)}
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-mono border transition-all flex items-center gap-1.5 cursor-pointer ${
-              radarTarget
-                ? 'bg-[#ef4444]/20 text-[#ef4444] border-[#ef4444]/50 font-bold'
-                : 'bg-[#111111] text-[#737373] border-[#262626] hover:text-white'
-            }`}
-            title="Toggle Radar Lesion Reticle"
-          >
-            <Crosshair className="w-3.5 h-3.5 text-[#ef4444]" />
-            <span>Radar Reticle</span>
-          </button>
-
           {/* Size Adjust Toggle Button */}
           <button
             onClick={() => setShowSizeMenu(!showSizeMenu)}
@@ -278,8 +249,18 @@ export const GradCamViewer: React.FC<GradCamViewerProps> = ({
 
       {/* Main Image Display Box */}
       <div className={`relative flex-1 bg-[#050505] rounded-xl border border-[#1a1a1a] overflow-hidden ${containerHeightClass} flex items-center justify-center group select-none p-2 transition-all duration-300`}>
+        <button
+          onClick={() => setShowViewerControls((visible) => !visible)}
+          className="absolute left-3 top-3 z-20 flex items-center justify-center w-8 h-8 bg-[#080808]/90 backdrop-blur-md border border-[#1a1a1a] rounded-lg text-[#737373] hover:bg-[#111111] hover:text-white hover:border-[#f27d26]/50 transition-colors cursor-pointer"
+          title={showViewerControls ? 'Hide viewer controls' : 'Show viewer controls'}
+          aria-label={showViewerControls ? 'Hide viewer controls' : 'Show viewer controls'}
+        >
+          {showViewerControls ? <PanelLeftClose className="w-3.5 h-3.5" /> : <PanelLeftOpen className="w-3.5 h-3.5" />}
+        </button>
+
         {/* Left Side Interactive Toolbar */}
-        <div className="absolute left-3 top-3 bottom-3 z-10 flex flex-col justify-between bg-[#080808]/90 backdrop-blur-md border border-[#1a1a1a] rounded-lg p-1.5 text-[#737373]">
+        {showViewerControls && (
+          <div className="absolute left-3 top-14 bottom-3 z-10 flex flex-col justify-between bg-[#080808]/90 backdrop-blur-md border border-[#1a1a1a] rounded-lg p-1.5 text-[#737373]">
           <div className="space-y-1">
             <button
               onClick={() => setZoomLevel((z) => Math.min(z + 0.25, 2.5))}
@@ -347,7 +328,8 @@ export const GradCamViewer: React.FC<GradCamViewerProps> = ({
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           </div>
-        </div>
+          </div>
+        )}
 
         {/* Anatomical Orientation Markers */}
         <span className="absolute top-3 left-14 font-mono font-bold text-[#737373] text-xs z-10">
@@ -434,62 +416,18 @@ export const GradCamViewer: React.FC<GradCamViewerProps> = ({
           </div>
         )}
 
-        {/* Live DICOM Laser Sweep Beam & Density Wave Overlay */}
-        {laserSweep && (
-          <div className="absolute inset-0 pointer-events-none z-20 overflow-hidden">
-            {/* Animated Laser Beam Line */}
-            <div className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-[#38bdf8] to-transparent shadow-[0_0_18px_#38bdf8] animate-laser-sweep" />
-
-            {/* Density Wave HU Chart HUD Badge */}
-            <div className="absolute bottom-3 left-14 z-30 bg-[#080808]/90 backdrop-blur-md border border-[#38bdf8]/40 rounded-lg p-2 text-[10px] font-mono text-[#38bdf8] flex items-center gap-2 shadow-2xl">
-              <Activity className="w-3.5 h-3.5 text-[#38bdf8] animate-pulse" />
-              <div>
-                <div className="font-bold flex items-center gap-1">
-                  <span>LASER SWEEP ACTIVE</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#38bdf8] animate-ping" />
-                </div>
-                <div className="text-[9px] text-[#a3a3a3]">
-                  Density Peak: <span className="text-white font-bold">+184 HU (Infiltrate)</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Grad-CAM Radar Lesion Reticle Overlay */}
-        {radarTarget && (
-          <div className="absolute inset-0 pointer-events-none z-10 flex items-center justify-center">
-            {/* Target Reticle Container anchored near lesion area */}
-            <div className="relative translate-x-12 -translate-y-4 flex flex-col items-center">
-              {/* Rotating Compass Ring */}
-              <div className="w-28 h-28 rounded-full border border-dashed border-[#ef4444]/40 animate-spin-slow flex items-center justify-center">
-                {/* Inner Pulsing Radar Ring */}
-                <div className="w-20 h-20 rounded-full border border-[#f27d26]/80 animate-radar-pulse flex items-center justify-center bg-[#ef4444]/5">
-                  <div className="w-10 h-10 rounded-full border border-[#ef4444] flex items-center justify-center">
-                    <div className="w-2 h-2 rounded-full bg-[#ef4444] animate-ping" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Crosshair Lines */}
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-36 h-[1px] bg-[#ef4444]/40" />
-                <div className="h-36 w-[1px] bg-[#ef4444]/40 absolute" />
-              </div>
-
-              {/* HUD Target Coordinate Badge */}
-              <div className="mt-2 bg-[#080808]/90 border border-[#ef4444]/50 rounded-md px-2 py-1 text-[9px] font-mono text-white flex items-center gap-1.5 shadow-2xl backdrop-blur-md">
-                <Target className="w-3 h-3 text-[#ef4444] animate-pulse" />
-                <span>
-                  <strong className="text-[#ef4444]">{scan.affectedRegion || 'Lesion Zone'}</strong> [62.4% X, 48.1% Y] • {scan.confidence}% Conf
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Top-Right Overlaid Patient & Scan Metadata */}
-        <div className="absolute top-3 right-3 z-10 bg-[#080808]/90 backdrop-blur-md border border-[#1a1a1a] rounded-lg p-2.5 text-[10px] text-[#e5e5e5] font-mono space-y-1 max-w-[190px] shadow-2xl">
+        <button
+          onClick={() => setShowScanMetadata((visible) => !visible)}
+          className={`absolute right-3 top-3 z-20 flex items-center justify-center w-8 h-8 bg-[#080808]/90 backdrop-blur-md border border-[#1a1a1a] rounded-lg text-[#737373] hover:bg-[#111111] hover:text-white hover:border-[#f27d26]/50 transition-colors cursor-pointer ${showScanMetadata ? 'right-[174px]' : ''}`}
+          title={showScanMetadata ? 'Hide scan details' : 'Show scan details'}
+          aria-label={showScanMetadata ? 'Hide scan details' : 'Show scan details'}
+        >
+          {showScanMetadata ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
+        </button>
+
+        {showScanMetadata && (
+        <div className="absolute top-14 right-3 z-10 bg-[#080808]/90 backdrop-blur-md border border-[#1a1a1a] rounded-lg p-2.5 text-[10px] text-[#e5e5e5] font-mono space-y-1 max-w-[190px] shadow-2xl">
           <div className="flex items-center justify-between text-[#737373]">
             <span>ID</span>
             <span className="text-white font-bold">{scan.id}</span>
@@ -545,6 +483,7 @@ export const GradCamViewer: React.FC<GradCamViewerProps> = ({
             {scan.acquiredTime}
           </div>
         </div>
+        )}
       </div>
 
       {/* Bottom Thumbnail Strip */}

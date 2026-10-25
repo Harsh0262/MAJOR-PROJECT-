@@ -1,10 +1,9 @@
 import React from 'react';
-import { Search, Bell, HelpCircle, Moon, Sun, Cpu, Youtube, Video } from 'lucide-react';
+import { Search, Bell, HelpCircle, Moon, Sun, Cpu } from 'lucide-react';
 
 interface HeaderProps {
   onOpenSearch: () => void;
   onOpenAlerts: () => void;
-  onOpenVideoModal?: () => void;
   alertCount: number;
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
@@ -13,15 +12,14 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   onOpenSearch,
   onOpenAlerts,
-  onOpenVideoModal,
   alertCount,
   darkMode,
   setDarkMode,
 }) => {
   return (
-    <header className="h-14 border-b border-[#1a1a1a] bg-[#080808] px-4 flex items-center justify-between text-[#e5e5e5] select-none z-20 sticky top-0">
+    <header className="app-header h-14 border-b border-[#1a1a1a] bg-[#080808] px-4 flex items-center justify-between text-[#e5e5e5] select-none z-20 sticky top-0">
       {/* Left Tags / Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs font-medium">
+      <div className="header-context flex items-center gap-2 text-xs font-medium">
         <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#111111] border border-[#262626] text-[#e5e5e5] text-[11px] tracking-wide">
           <span className="w-1.5 h-1.5 rounded-full bg-[#f27d26] animate-pulse" />
           AI Radiology Intelligence
@@ -33,16 +31,17 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Middle Search Bar */}
-      <div className="flex-1 max-w-xl mx-4">
+      <div className="min-w-0 flex-1 max-w-xl mx-2 sm:mx-4">
         <button
           onClick={onOpenSearch}
-          className="w-full flex items-center justify-between bg-[#050505] border border-[#1a1a1a] hover:border-[#262626] text-[#737373] text-xs px-3.5 py-1.5 rounded-lg transition-colors group cursor-pointer"
+          className="w-full h-9 flex items-center justify-between gap-2 bg-[#050505] border border-[#1a1a1a] hover:border-[#3a3a3a] text-[#737373] text-xs px-3 sm:px-3.5 rounded-lg transition-colors group cursor-pointer"
         >
-          <div className="flex items-center gap-2">
+          <div className="min-w-0 flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-[#737373] group-hover:text-white transition-colors" />
-            <span>Search patients, studies, DICOM records...</span>
+            <span className="hidden sm:block truncate">Search patients, studies, DICOM records...</span>
+            <span className="sm:hidden truncate">Search records...</span>
           </div>
-          <kbd className="hidden sm:inline-flex items-center gap-0.5 text-[10px] bg-[#111111] border border-[#262626] text-[#737373] px-1.5 py-0.5 rounded font-mono">
+          <kbd className="hidden md:inline-flex shrink-0 items-center gap-0.5 text-[10px] bg-[#111111] border border-[#262626] text-[#737373] px-1.5 py-0.5 rounded font-mono">
             ⌘K
           </kbd>
         </button>
@@ -55,18 +54,6 @@ export const Header: React.FC<HeaderProps> = ({
           <Cpu className="w-3.5 h-3.5 text-[#f27d26]" />
           <span>Model: <strong className="text-white font-mono">CNN-V4</strong></span>
         </div>
-
-        {/* Video Walkthrough Demo Button */}
-        {onOpenVideoModal && (
-          <button
-            onClick={onOpenVideoModal}
-            className="flex items-center gap-1.5 text-xs text-[#e5e5e5] bg-[#111111] border border-[#262626] hover:border-red-500/50 hover:bg-[#1a1a1a] px-2.5 py-1 rounded-lg transition-colors cursor-pointer group"
-            title="Watch AI Video Walkthrough & Inspiration"
-          >
-            <Youtube className="w-3.5 h-3.5 text-red-500 group-hover:scale-110 transition-transform" />
-            <span className="hidden sm:inline text-[11px] font-mono font-medium">Video Walkthrough</span>
-          </button>
-        )}
 
         {/* Notifications */}
         <button

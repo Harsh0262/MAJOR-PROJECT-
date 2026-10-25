@@ -2,7 +2,7 @@ import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 
 dotenv.config();
 
@@ -10,6 +10,31 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json({ limit: "25mb" }));
+
+const analysisRateLimit = new Map<string, { count: number; windowStart: number }>();
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 20;
+
+app.use("/api/analyze-scan", (req, res, next) => {
+  const now = Date.now();
+  const clientKey = req.ip || "unknown";
+  const entry = analysisRateLimit.get(clientKey);
+
+  if (!entry || now - entry.windowStart >= RATE_LIMIT_WINDOW_MS) {
+    analysisRateLimit.set(clientKey, { count: 1, windowStart: now });
+    return next();
+  }
+
+  if (entry.count >= RATE_LIMIT_MAX_REQUESTS) {
+    return res.status(429).json({
+      success: false,
+      error: "Too many analysis requests. Please try again in a few minutes.",
+    });
+  }
+
+  entry.count += 1;
+  return next();
+});
 
 // Server-side Gemini AI Client
 let aiClient: GoogleGenAI | null = null;
@@ -39,13 +64,35 @@ app.get("/api/health", (_req, res) => {
 app.post("/api/analyze-scan", async (req, res) => {
   try {
     const { imageBase64, mimeType = "image/png", modality = "XR Chest", clinicalNotes = "" } = req.body;
+
+    if (imageBase64 !== undefined && typeof imageBase64 !== "string") {
+      return res.status(400).json({ success: false, error: "imageBase64 must be a string." });
+    }
+
+    if (typeof imageBase64 === "string" && imageBase64.length > 20_000_000) {
+      return res.status(413).json({ success: false, error: "The scan is too large. Maximum size is 15 MB." });
+    }
+
+    const supportedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (imageBase64 && !supportedMimeTypes.has(mimeType)) {
+      return res.status(415).json({
+        success: false,
+        error: "This file type is not supported yet. Upload a JPG, PNG, or WebP image.",
+      });
+    }
+
     const ai = getAIClient();
+    const isOrthopedicXray = /\b(Leg|Knee)\b/i.test(modality);
+    const reportGuidance = isOrthopedicXray
+      ? "For this orthopedic radiograph, assess alignment, cortical integrity, joint spaces, osteophytes, soft-tissue swelling, and acute fracture or dislocation. Do not report chest or lung findings."
+      : "Assess the relevant anatomy and do not infer findings outside the imaged body region.";
 
     const prompt = `You are MedVision AI, an expert AI radiology diagnostic engine.
 Analyze this medical scan (${modality}). Clinical notes: "${clinicalNotes}".
+${reportGuidance}
 Provide a high-precision clinical analysis response in JSON format matching this structure:
 {
-  "finding": "Primary diagnostic finding (e.g., Pneumonia, Lung Nodule, Pleural Effusion, Cardiomegaly, Pneumothorax, No Abnormality)",
+  "finding": "Primary diagnostic finding appropriate for the imaged anatomy",
   "confidence": percentage number between 65.0 and 99.5 (e.g. 96.4),
   "severity": "Critical" | "High" | "Moderate" | "Mild" | "Normal",
   "affectedRegion": "Description of anatomical location (e.g., Right Lower Lobe, Left Apical Region, Perihilar Region)",
@@ -90,7 +137,22 @@ Provide a high-precision clinical analysis response in JSON format matching this
     }
 
     // Smart fallback if no API key or image provided
-    const sampleFindings = [
+    const sampleFindings = isOrthopedicXray ? [
+      {
+        finding: "No acute osseous abnormality",
+        confidence: 91.8,
+        severity: "Normal",
+        affectedRegion: modality.toLowerCase().includes("knee") ? "Knee joint" : "Lower extremity",
+        topPredictions: [
+          { condition: "No acute osseous abnormality", confidence: 91.8 },
+          { condition: "Mild degenerative change", confidence: 18.4 },
+          { condition: "Soft-tissue swelling", confidence: 12.1 },
+          { condition: "Occult fracture", confidence: 6.7 },
+        ],
+        radiologistSummary: `No acute fracture or dislocation is identified on this ${modality} study. Alignment and visible joint spaces are maintained, with no focal destructive osseous lesion or significant soft-tissue abnormality evident on the provided image.`,
+        recommendedAction: "Correlate with point tenderness and clinical examination. If symptoms persist despite negative radiographs, consider follow-up imaging or MRI for occult injury.",
+      },
+    ] : [
       {
         finding: "Pneumonia",
         confidence: 96.4,
@@ -140,6 +202,7 @@ Provide a high-precision clinical analysis response in JSON format matching this
       success: true,
       data: sampleFindings[randomIndex],
       isRealAI: false,
+      analysisMode: "demo",
     });
   } catch (error: any) {
     res.status(500).json({ success: false, error: error.message || "Diagnostic failed" });

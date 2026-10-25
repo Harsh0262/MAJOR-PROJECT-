@@ -16,17 +16,13 @@ import {
   Users,
   FileText,
   Mail,
-  Video,
   Play,
-  Youtube,
   Scan as ScanIcon,
-  Cpu,
 } from 'lucide-react';
 import { Patient, ScanAnalysis, TabType, DiagnosticReport } from '../types';
 import { NetworkTopology } from '../components/NetworkTopology';
 import { GradCamViewer } from '../components/GradCamViewer';
 import { SpotlightCard } from '../components/SpotlightCard';
-import { AiIngestionPipelineModal } from '../components/AiIngestionPipelineModal';
 
 interface DashboardViewProps {
   scans: ScanAnalysis[];
@@ -38,7 +34,6 @@ interface DashboardViewProps {
   onNavigateToPatient?: (patientId: string) => void;
   onNavigateToReport?: (scanId: string) => void;
   onOpenEmailModal?: (config: { scan?: ScanAnalysis; patient?: Patient; report?: DiagnosticReport; recipientType?: 'patient' | 'doctor' }) => void;
-  onOpenVideoModal?: () => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -51,20 +46,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigateToPatient,
   onNavigateToReport,
   onOpenEmailModal,
-  onOpenVideoModal,
 }) => {
   const [formPatientId, setFormPatientId] = useState(activeScan.patientId || 'P-001247');
   const [formDoctorId, setFormDoctorId] = useState('DOC-101');
   const [clinicalNotes, setClinicalNotes] = useState('');
-  const [isIngestionPipelineOpen, setIsIngestionPipelineOpen] = useState(false);
 
   return (
-    <div className="p-4 space-y-4 max-w-[1700px] mx-auto text-[#e5e5e5]">
+    <div className="p-3 sm:p-4 space-y-3 max-w-[1700px] mx-auto text-[#e5e5e5]">
       {/* Top Hero & Model Status Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* Hero Section & Quick Stats (8 cols) */}
         <div className="lg:col-span-8 space-y-4 flex flex-col justify-between">
-          <div className="p-6 rounded-2xl bg-[#080808] border border-[#1a1a1a] relative overflow-hidden">
+          <div className="p-5 rounded-2xl bg-[#080808] border border-[#1a1a1a] relative overflow-hidden">
             {/* Background ambient light */}
             <div className="absolute top-0 right-0 w-80 h-80 bg-[#f27d26]/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -90,22 +83,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setIsIngestionPipelineOpen(true)}
-                  className="px-5 py-2.5 rounded-xl bg-[#111111] border border-[#38bdf8]/40 hover:border-[#38bdf8] text-white text-xs font-medium transition-all cursor-pointer flex items-center gap-2 group bg-[#38bdf8]/5 hover:bg-[#38bdf8]/10"
+                  onClick={() => setActiveTab('reports')}
+                  className="px-5 py-2.5 rounded-xl bg-[#111111] border border-[#262626] hover:border-[#38bdf8]/60 text-white text-xs font-medium transition-all cursor-pointer flex items-center gap-2 group"
                 >
-                  <Cpu className="w-4 h-4 text-[#38bdf8] group-hover:scale-110 transition-transform" />
-                  <span>AI Pipeline Simulation</span>
+                  <FileText className="w-4 h-4 text-[#38bdf8] group-hover:scale-110 transition-transform" />
+                  <span>Review Reports</span>
                 </button>
 
-                {onOpenVideoModal && (
-                  <button
-                    onClick={onOpenVideoModal}
-                    className="px-5 py-2.5 rounded-xl bg-[#111111] border border-red-500/40 hover:border-red-500 text-white text-xs font-medium transition-all cursor-pointer flex items-center gap-2 group bg-red-500/5 hover:bg-red-500/10"
-                  >
-                    <Youtube className="w-4 h-4 text-red-500 group-hover:scale-110 transition-transform" />
-                    <span>Watch AI Walkthrough</span>
-                  </button>
-                )}
                 <button
                   onClick={() => setActiveTab('analytics')}
                   className="px-5 py-2.5 rounded-xl bg-[#111111] border border-[#262626] hover:border-[#333333] text-[#e5e5e5] text-xs font-medium transition-all cursor-pointer"
@@ -117,9 +101,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {/* Stats Bar with Spotlight Cards & Animated SVG Sparklines */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {/* Card 1: Scans Today */}
-            <SpotlightCard spotlightColor="rgba(242, 125, 38, 0.15)" className="p-3.5">
+            <SpotlightCard spotlightColor="rgba(242, 125, 38, 0.15)" className="p-3">
               <div className="flex items-center justify-between text-[#737373] text-[11px]">
                 <div className="flex items-center gap-1.5">
                   <ScanIcon className="w-4 h-4 text-[#f27d26]" />
@@ -156,14 +140,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     strokeWidth="2"
                     strokeLinecap="round"
                   />
-                  <circle cx="100" cy="12" r="3" fill="#f27d26" className="animate-ping" />
+                  <circle cx="100" cy="12" r="3" fill="#f27d26" className="animate-sparkline-pulse" />
                   <circle cx="100" cy="12" r="2.5" fill="#ffffff" />
                 </svg>
               </div>
             </SpotlightCard>
 
             {/* Card 2: Avg Confidence */}
-            <SpotlightCard spotlightColor="rgba(74, 222, 128, 0.15)" className="p-3.5">
+            <SpotlightCard spotlightColor="rgba(74, 222, 128, 0.15)" className="p-3">
               <div className="flex items-center justify-between text-[#737373] text-[11px]">
                 <div className="flex items-center gap-1.5">
                   <TrendingUp className="w-4 h-4 text-[#4ade80]" />
@@ -206,7 +190,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </SpotlightCard>
 
             {/* Card 3: Critical Alerts */}
-            <SpotlightCard spotlightColor="rgba(239, 68, 68, 0.15)" className="p-3.5">
+            <SpotlightCard spotlightColor="rgba(239, 68, 68, 0.15)" className="p-3">
               <div className="flex items-center justify-between text-[#737373] text-[11px]">
                 <div className="flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4 text-[#ef4444]" />
@@ -609,7 +593,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {scans.slice(0, 5).map((row) => (
                   <tr
                     key={row.id}
-                    onClick={() => setActiveScan(row)}
+                    onClick={() => {
+                      setActiveScan(row);
+                      onNavigateToPatient?.(row.patientId);
+                    }}
                     className={`hover:bg-[#0d0d0d] transition-colors cursor-pointer ${
                       row.id === activeScan.id ? 'bg-[#111111]' : ''
                     }`}
@@ -620,13 +607,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                       <div>
                         <span>{row.patientName}</span>
-                        <p className="text-[9px] text-[#737373]">{row.patientAge}M</p>
+                        <p className="text-[9px] text-[#737373]">{row.patientAge}y • {row.patientGender}</p>
                       </div>
                     </td>
-                    <td className="py-2.5 px-2 font-mono text-[#737373] text-[11px]">{row.id}</td>
+                    <td className="py-2.5 px-2 font-mono text-[#737373] text-[11px] whitespace-nowrap" title={row.id}>{row.id}</td>
                     <td className="py-2.5 px-2">
                       <span className="px-1.5 py-0.5 rounded bg-[#050505] border border-[#1a1a1a] text-[10px] text-[#a3a3a3]">
-                        {row.modality} {row.study}
+                        {row.study}
                       </span>
                     </td>
                     <td className="py-2.5 px-2 font-medium text-white">{row.finding}</td>
@@ -736,10 +723,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      <AiIngestionPipelineModal
-        isOpen={isIngestionPipelineOpen}
-        onClose={() => setIsIngestionPipelineOpen(false)}
-      />
     </div>
   );
 };

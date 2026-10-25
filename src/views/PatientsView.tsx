@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   Users,
   Search,
@@ -33,6 +33,7 @@ interface PatientsViewProps {
   scans: ScanAnalysis[];
   onCreatePatient: () => void;
   onSelectScan: (scan: ScanAnalysis) => void;
+  selectedPatientId?: string;
   onNavigateToReport?: (scanId?: string) => void;
   onOpenEmailModal?: (config: { scan?: ScanAnalysis | null; patient?: Patient | null; report?: DiagnosticReport | null; recipientType?: 'patient' | 'doctor' }) => void;
 }
@@ -65,18 +66,28 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
   scans,
   onCreatePatient,
   onSelectScan,
+  selectedPatientId,
   onNavigateToReport,
   onOpenEmailModal,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<string>('All');
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(patients[0] || null);
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(
+    patients.find((patient) => patient.id === selectedPatientId) || patients[0] || null,
+  );
   const [activeTab, setActiveTab] = useState<'timeline' | 'trajectory' | 'bio'>('timeline');
 
   // Timeline Filters & Sorting
   const [timelineFilter, setTimelineFilter] = useState<'all' | 'scans' | 'critical' | 'notes'>('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (selectedPatientId) {
+      const patient = patients.find((candidate) => candidate.id === selectedPatientId);
+      if (patient) setSelectedPatient(patient);
+    }
+  }, [patients, selectedPatientId]);
 
   const filteredPatients = patients.filter((p) => {
     const matchesSearch =

@@ -8,7 +8,6 @@ import { CreatePatientModal } from './components/CreatePatientModal';
 import { UploadDicomModal } from './components/UploadDicomModal';
 import { HipaaModal } from './components/HipaaModal';
 import { EmailModal } from './components/EmailModal';
-import { AiVideoWalkthroughModal } from './components/AiVideoWalkthroughModal';
 
 // Views
 import { DashboardView } from './views/DashboardView';
@@ -27,6 +26,8 @@ export default function App() {
   const [scans, setScans] = useState<ScanAnalysis[]>(INITIAL_SCANS);
   const [patients, setPatients] = useState<Patient[]>(INITIAL_PATIENTS);
   const [activeScan, setActiveScan] = useState<ScanAnalysis>(INITIAL_SCANS[0]);
+  const [selectedPatientId, setSelectedPatientId] = useState<string | undefined>();
+  const [selectedReportScanId, setSelectedReportScanId] = useState<string | undefined>();
   const [darkMode, setDarkMode] = useState<boolean>(true);
 
   // Modals
@@ -34,7 +35,6 @@ export default function App() {
   const [isCreatePatientOpen, setIsCreatePatientOpen] = useState(false);
   const [isUploadDicomOpen, setIsUploadDicomOpen] = useState(false);
   const [isHipaaOpen, setIsHipaaOpen] = useState(false);
-  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
 
   // Email Modal State
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -59,13 +59,14 @@ export default function App() {
     if (patientId) {
       const matchP = patients.find((p) => p.id === patientId || p.mrn === patientId);
       if (matchP) {
-        // If needed in future: set selected patient state
+        setSelectedPatientId(matchP.id);
       }
     }
     setActiveTab('patients');
   };
 
   const handleNavigateToReport = (scanId?: string) => {
+    setSelectedReportScanId(scanId);
     setActiveTab('reports');
   };
 
@@ -92,14 +93,20 @@ export default function App() {
   };
 
   return (
-    <div className={`min-h-screen font-sans bg-[#050505] text-[#e5e5e5] flex ${darkMode ? 'dark' : ''}`}>
+    <div className={`app-shell min-h-screen font-sans bg-[#050505] text-[#e5e5e5] flex ${darkMode ? 'dark' : ''}`}>
       {/* Sidebar Navigation */}
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         alertCount={scans.filter((s) => s.status === 'Critical').length}
-        onUploadDicom={() => setIsUploadDicomOpen(true)}
-        onCreatePatient={() => setIsCreatePatientOpen(true)}
+        onUploadDicom={() => {
+          setIsCreatePatientOpen(false);
+          setIsUploadDicomOpen(true);
+        }}
+        onCreatePatient={() => {
+          setIsUploadDicomOpen(false);
+          setIsCreatePatientOpen(true);
+        }}
         onShowHipaaModal={() => setIsHipaaOpen(true)}
       />
 
@@ -108,13 +115,12 @@ export default function App() {
         <Header
           onOpenSearch={() => setIsSearchOpen(true)}
           onOpenAlerts={() => setActiveTab('alerts')}
-          onOpenVideoModal={() => setIsVideoModalOpen(true)}
           alertCount={scans.filter((s) => s.status === 'Critical').length}
           darkMode={darkMode}
           setDarkMode={setDarkMode}
         />
 
-        <main className="flex-1 pb-12">
+        <main className="app-main flex-1 pb-12">
           {activeTab === 'dashboard' && (
             <DashboardView
               scans={scans}
@@ -126,7 +132,6 @@ export default function App() {
               onNavigateToPatient={handleNavigateToPatient}
               onNavigateToReport={handleNavigateToReport}
               onOpenEmailModal={handleOpenEmailModal}
-              onOpenVideoModal={() => setIsVideoModalOpen(true)}
             />
           )}
 
@@ -138,6 +143,7 @@ export default function App() {
             <PatientsView
               patients={patients}
               scans={scans}
+              selectedPatientId={selectedPatientId}
               onCreatePatient={() => setIsCreatePatientOpen(true)}
               onSelectScan={(s) => {
                 setActiveScan(s);
@@ -175,6 +181,7 @@ export default function App() {
           {activeTab === 'reports' && (
             <ReportsView
               scans={scans}
+              selectedScanId={selectedReportScanId}
               onSelectScan={(s) => {
                 setActiveScan(s);
                 setActiveTab('dashboard');
@@ -231,10 +238,6 @@ export default function App() {
         recipientType={emailModalConfig.recipientType}
       />
 
-      <AiVideoWalkthroughModal
-        isOpen={isVideoModalOpen}
-        onClose={() => setIsVideoModalOpen(false)}
-      />
     </div>
   );
 }

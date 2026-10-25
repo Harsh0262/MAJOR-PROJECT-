@@ -52,6 +52,7 @@ export interface ScanAnalysis {
   doctorId?: string;
   gradCamOn: boolean;
   aiModel: string;
+  analysisMode?: 'live' | 'demo';
   acquiredTime: string;
   clinicalNotes?: string;
   thumbnailUrl: string;

@@ -1,14 +1,42 @@
 import { Patient, ScanAnalysis, AIModel, SystemAlert, DiagnosticReport, PACSIntegration } from '../types';
+import realChestXray from '../assets/images/ai_chest_xray_scan_1785637336866.jpg';
 
 // SVG Data URL generator for medical X-Ray/CT/MRI scans with realistic anatomical structures, DICOM watermarks, and Grad-CAM heatmaps
 export const generateMedicalScanSvg = (
-  type: 'chest_xray' | 'ct_scan' | 'brain_mri',
+  type: 'chest_xray' | 'leg_xray' | 'ct_scan' | 'brain_mri',
   withGradCam = false,
   gradCamOpacity = 0.75
 ): string => {
   let svg = '';
 
-  if (type === 'chest_xray') {
+  if (type === 'leg_xray') {
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="100%" height="100%">
+      <defs>
+        <radialGradient id="legBone" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="#f8fafc" stop-opacity="0.92"/>
+          <stop offset="70%" stop-color="#cbd5e1" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#64748b" stop-opacity="0.25"/>
+        </radialGradient>
+        <radialGradient id="legGradCam">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+          <stop offset="35%" stop-color="#ef4444" stop-opacity="0.85"/>
+          <stop offset="75%" stop-color="#f97316" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="800" height="800" fill="#020408"/>
+      <g font-family="monospace" font-size="12" fill="#94a3b8">
+        <text x="25" y="35" font-weight="bold">LOWER EXTREMITY RADIOGRAPH | AP/LAT</text>
+        <text x="25" y="55">MEDVISION PACS | L LEG | 120 kVp</text>
+        <text x="760" y="35" font-size="18" fill="#ffffff" text-anchor="end">L</text>
+      </g>
+      <path d="M315 80 Q400 55 485 80 L460 395 Q450 420 470 450 L530 720 Q535 755 500 765 L430 765 L400 495 L370 765 L300 765 Q265 755 270 720 L330 450 Q350 420 340 395 Z" fill="url(#legBone)" stroke="#94a3b8" stroke-width="3"/>
+      <path d="M338 395 Q400 420 462 395 L470 455 Q400 480 330 455 Z" fill="#020408" stroke="#64748b" stroke-width="4"/>
+      <path d="M365 475 L350 720 M435 475 L450 720" stroke="#f8fafc" stroke-width="8" opacity="0.45"/>
+      <path d="M270 720 Q400 745 530 720" stroke="#cbd5e1" stroke-width="6" opacity="0.55"/>
+      ${withGradCam ? `<circle cx="400" cy="425" r="105" fill="url(#legGradCam)" opacity="${gradCamOpacity}" style="mix-blend-mode: screen;"/>` : ''}
+    </svg>`;
+  } else if (type === 'chest_xray') {
     svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="100%" height="100%">
       <defs>
         <radialGradient id="heartGrad" cx="40%" cy="50%" r="50%">
@@ -309,9 +337,9 @@ export const INITIAL_SCANS: ScanAnalysis[] = [
     aiModel: 'CNN-V4',
     acquiredTime: 'May 31, 2024 10:24 AM',
     clinicalNotes: 'Patient present with acute dyspnea, fever (38.8°C), and productive cough for 4 days.',
-    thumbnailUrl: generateMedicalScanSvg('chest_xray', true),
-    fullImageUrl: generateMedicalScanSvg('chest_xray', true),
-    heatmapUrl: generateMedicalScanSvg('chest_xray', true),
+    thumbnailUrl: realChestXray,
+    fullImageUrl: realChestXray,
+    heatmapUrl: realChestXray,
     affectedRegion: 'Right Lower Lobe (Consolidation)',
     topPredictions: [
       { condition: 'Pneumonia', confidence: 96.4 },

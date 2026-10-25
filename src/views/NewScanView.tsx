@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Upload, FileUp, CheckCircle2, Sliders, Layers, RefreshCw, Cpu } from 'lucide-react';
+import { Sparkles, Upload, FileUp, CheckCircle2, Sliders, Layers, RefreshCw, Cpu, AlertTriangle } from 'lucide-react';
 import { ScanAnalysis } from '../types';
 import { generateMedicalScanSvg } from '../data/mockData';
 import { SpotlightCard } from '../components/SpotlightCard';
@@ -13,18 +13,23 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
   const [patientName, setPatientName] = useState('Michael Turner');
   const [patientId, setPatientId] = useState('P-001247');
   const [modality, setModality] = useState<'XR' | 'CT' | 'MRI'>('XR');
+  const [anatomicalRegion, setAnatomicalRegion] = useState<'Chest' | 'Leg' | 'Knee'>('Chest');
   const [clinicalNotes, setClinicalNotes] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showPipelineModal, setShowPipelineModal] = useState(false);
   const [pendingScan, setPendingScan] = useState<ScanAnalysis | null>(null);
   const [uploadedBase64, setUploadedBase64] = useState<string | null>(null);
+  const [uploadedMimeType, setUploadedMimeType] = useState('image/png');
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
-  const [sampleType, setSampleType] = useState<'chest_xray' | 'ct_scan' | 'brain_mri'>('chest_xray');
+  const [sampleType, setSampleType] = useState<'chest_xray' | 'leg_xray' | 'ct_scan' | 'brain_mri'>('chest_xray');
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setUploadedFileName(file.name);
+      setUploadedMimeType(file.type || 'image/png');
+      setAnalysisError(null);
       const reader = new FileReader();
       reader.onload = (ev) => {
         if (ev.target?.result) setUploadedBase64(ev.target.result as string);
@@ -42,10 +47,15 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           imageBase64: uploadedBase64 || '',
-          modality: `${modality} ${modality === 'MRI' ? 'Brain' : 'Chest'}`,
+          mimeType: uploadedMimeType,
+          modality: `${modality} ${modality === 'MRI' ? 'Brain' : modality === 'XR' ? anatomicalRegion : 'Chest'}`,
           clinicalNotes,
         }),
       });
+
+      if (!response.ok) {
+        throw new Error('The analysis service is unavailable. Check the server configuration and try again.');
+      }
 
       const resData = await response.json();
       const aiData = resData.data;
@@ -59,7 +69,7 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
         patientDob: 'May 14, 1968',
         patientAge: 56,
         patientGender: 'Male',
-        study: `${modality} ${modality === 'MRI' ? 'Brain' : 'Chest'}`,
+        study: `${modality} ${modality === 'MRI' ? 'Brain' : modality === 'XR' ? anatomicalRegion : 'Chest'}`,
         modality,
         finding: aiData.finding || 'Pneumonia',
         confidence: aiData.confidence || 96.4,
@@ -74,7 +84,8 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
         }),
         doctor: 'Dr. Rohan',
         gradCamOn: true,
-        aiModel: 'CNN-V4',
+        aiModel: resData?.isRealAI ? 'Gemini Vision' : 'Demo Preview',
+        analysisMode: resData?.isRealAI ? 'live' : 'demo',
         acquiredTime: 'Just Now',
         clinicalNotes,
         thumbnailUrl: scanImage,
@@ -91,8 +102,9 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
       setPendingScan(newScan);
       setIsAnalyzing(false);
       setShowPipelineModal(true);
-    } catch {
+    } catch (error) {
       setIsAnalyzing(false);
+      setAnalysisError(error instanceof Error ? error.message : 'Analysis failed. Please try again.');
     }
   };
 
@@ -149,15 +161,19 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
               <div>
                 <label className="block text-[#737373] mb-1">Modality</label>
                 <select
-                  value={modality}
+                  value={modality === 'XR' ? `XR_${anatomicalRegion.toUpperCase()}` : modality}
                   onChange={(e) => {
-                    const m = e.target.value as any;
-                    setModality(m);
-                    setSampleType(m === 'CT' ? 'ct_scan' : m === 'MRI' ? 'brain_mri' : 'chest_xray');
+                    const selection = e.target.value;
+                    const nextModality = selection === 'CT' ? 'CT' : selection === 'MRI' ? 'MRI' : 'XR';
+                    setModality(nextModality);
+                    setAnatomicalRegion(selection === 'XR_LEG' ? 'Leg' : selection === 'XR_KNEE' ? 'Knee' : 'Chest');
+                    setSampleType(nextModality === 'CT' ? 'ct_scan' : nextModality === 'MRI' ? 'brain_mri' : 'chest_xray');
                   }}
                   className="w-full bg-[#050505] border border-[#1a1a1a] rounded-xl p-2.5 text-white outline-none focus:border-[#262626]"
                 >
-                  <option value="XR">XR - Chest Radiography</option>
+                  <option value="XR_CHEST">XR - Chest Radiography</option>
+                  <option value="XR_LEG">XR - Leg Radiography</option>
+                  <option value="XR_KNEE">XR - Knee Radiography</option>
                   <option value="CT">CT - Computed Tomography</option>
                   <option value="MRI">MRI - Brain Neuro</option>
                 </select>
@@ -179,13 +195,15 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
           {/* Sample Selectors */}
           <div className="pt-3 border-t border-[#1a1a1a] space-y-2">
             <p className="text-[10px] font-mono uppercase tracking-wider text-[#737373]">Select Sample Image:</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <button
                 onClick={() => {
                   setSampleType('chest_xray');
                   setModality('XR');
+                  setAnatomicalRegion('Chest');
                   setUploadedFileName(null);
                   setUploadedBase64(null);
+                  setUploadedMimeType('image/png');
                 }}
                 className={`p-2 rounded-xl border text-[11px] font-mono text-center cursor-pointer transition-colors ${
                   sampleType === 'chest_xray' && !uploadedFileName
@@ -197,10 +215,46 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
               </button>
               <button
                 onClick={() => {
-                  setSampleType('ct_scan');
-                  setModality('CT');
+                  setSampleType('leg_xray');
+                  setModality('XR');
+                  setAnatomicalRegion('Leg');
                   setUploadedFileName(null);
                   setUploadedBase64(null);
+                  setUploadedMimeType('image/png');
+                }}
+                className={`p-2 rounded-xl border text-[11px] font-mono text-center cursor-pointer transition-colors ${
+                  sampleType === 'leg_xray' && anatomicalRegion === 'Leg' && !uploadedFileName
+                    ? 'border-[#f27d26] bg-[#111111] text-[#f27d26]'
+                    : 'border-[#1a1a1a] bg-[#050505] text-[#737373] hover:border-[#262626]'
+                }`}
+              >
+                Leg XR
+              </button>
+              <button
+                onClick={() => {
+                  setSampleType('leg_xray');
+                  setModality('XR');
+                  setAnatomicalRegion('Knee');
+                  setUploadedFileName(null);
+                  setUploadedBase64(null);
+                  setUploadedMimeType('image/png');
+                }}
+                className={`p-2 rounded-xl border text-[11px] font-mono text-center cursor-pointer transition-colors ${
+                  sampleType === 'leg_xray' && anatomicalRegion === 'Knee' && !uploadedFileName
+                    ? 'border-[#f27d26] bg-[#111111] text-[#f27d26]'
+                    : 'border-[#1a1a1a] bg-[#050505] text-[#737373] hover:border-[#262626]'
+                }`}
+              >
+                Knee XR
+              </button>
+              <button
+                onClick={() => {
+                  setSampleType('ct_scan');
+                  setModality('CT');
+                  setAnatomicalRegion('Chest');
+                  setUploadedFileName(null);
+                  setUploadedBase64(null);
+                  setUploadedMimeType('image/png');
                 }}
                 className={`p-2 rounded-xl border text-[11px] font-mono text-center cursor-pointer transition-colors ${
                   sampleType === 'ct_scan' && !uploadedFileName
@@ -214,8 +268,10 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
                 onClick={() => {
                   setSampleType('brain_mri');
                   setModality('MRI');
+                  setAnatomicalRegion('Chest');
                   setUploadedFileName(null);
                   setUploadedBase64(null);
+                  setUploadedMimeType('image/png');
                 }}
                 className={`p-2 rounded-xl border text-[11px] font-mono text-center cursor-pointer transition-colors ${
                   sampleType === 'brain_mri' && !uploadedFileName
@@ -227,6 +283,13 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
               </button>
             </div>
           </div>
+
+          {analysisError && (
+            <div className="flex items-center gap-2 text-xs text-[#f87171]" role="alert">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{analysisError}</span>
+            </div>
+          )}
 
           <button
             onClick={handleRunAiAnalysis}
@@ -271,6 +334,7 @@ export const NewScanView: React.FC<NewScanViewProps> = ({ onAddScan }) => {
               const file = e.dataTransfer.files?.[0];
               if (file) {
                 setUploadedFileName(file.name);
+                setUploadedMimeType(file.type || 'image/png');
                 const reader = new FileReader();
                 reader.onload = (ev) => {
                   if (ev.target?.result) setUploadedBase64(ev.target.result as string);

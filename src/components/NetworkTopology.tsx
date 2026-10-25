@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Cpu, Zap, Activity, Info } from 'lucide-react';
+import { Cpu, Info } from 'lucide-react';
 
 interface NetworkTopologyProps {
   interactive?: boolean;
@@ -8,14 +8,14 @@ interface NetworkTopologyProps {
 export const NetworkTopology: React.FC<NetworkTopologyProps> = ({ interactive = true }) => {
   const [pulseIndex, setPulseIndex] = useState(0);
   const [hoveredLayer, setHoveredLayer] = useState<number | null>(null);
-  const [speed, setSpeed] = useState<number>(400);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setPulseIndex((prev) => (prev + 1) % 5);
-    }, speed);
-    return () => clearInterval(interval);
-  }, [speed]);
+    const interval = window.setInterval(() => {
+      setPulseIndex((current) => (current + 1) % 5);
+    }, 533);
+
+    return () => window.clearInterval(interval);
+  }, []);
 
   const layers = [
     { id: 0, name: 'Input DICOM', details: '512x512 Mono2 Matrix', count: 6, x: 25, color: '#38bdf8' },
@@ -63,27 +63,16 @@ export const NetworkTopology: React.FC<NetworkTopologyProps> = ({ interactive = 
   return (
     <div className="relative w-full flex flex-col items-center justify-center p-2 bg-[#050505] rounded-xl border border-[#1a1a1a] shadow-inner select-none">
       {/* Header bar */}
-      <div className="w-full flex items-center justify-between mb-2 text-[10px] font-mono border-b border-[#1a1a1a] pb-1.5 px-1">
-        <div className="flex items-center gap-1.5 text-[#f27d26] font-bold">
-          <Cpu className="w-3.5 h-3.5 animate-pulse" />
-          <span>CNN-V4 Neural Signal Flow</span>
-        </div>
-        <div className="flex items-center gap-2">
-          {interactive && (
-            <button
-              onClick={() => setSpeed((s) => (s === 400 ? 200 : s === 200 ? 700 : 400))}
-              className="px-2 py-0.5 rounded bg-[#111111] hover:bg-[#1a1a1a] border border-[#262626] text-[#a3a3a3] hover:text-white transition-colors cursor-pointer flex items-center gap-1"
-            >
-              <Zap className="w-3 h-3 text-[#f27d26]" />
-              <span>{speed === 200 ? 'FAST' : speed === 700 ? 'SLOW' : 'NORM'}</span>
-            </button>
-          )}
-          <span className="flex items-center gap-1 text-[#4ade80]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80] animate-ping" />
-            <span>LIVE INFERENCE</span>
+        <div className="w-full flex items-center justify-between gap-2 mb-2 text-[10px] font-mono border-b border-[#1a1a1a] pb-1.5 px-1">
+          <div className="min-w-0 flex items-center gap-1.5 text-[#f27d26] font-bold">
+            <Cpu className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">CNN-V4 Flow</span>
+          </div>
+          <span className="flex items-center gap-1 text-[#4ade80] shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80]" />
+            <span className="text-[9px]">LIVE</span>
           </span>
         </div>
-      </div>
 
       {/* SVG Canvas for Neural Network Pathways */}
       <svg className="w-full h-32" viewBox="0 0 270 140" preserveAspectRatio="xMidYMid meet">
@@ -94,7 +83,7 @@ export const NetworkTopology: React.FC<NetworkTopologyProps> = ({ interactive = 
           </linearGradient>
         </defs>
 
-        {/* Animated Connecting Pathways */}
+        {/* Model pathway map */}
         {connections.map((conn) => {
           const isHighlighted =
             conn.active ||
@@ -114,23 +103,6 @@ export const NetworkTopology: React.FC<NetworkTopologyProps> = ({ interactive = 
                 className="transition-all duration-300"
               />
 
-              {/* Real-time stroke-dasharray signal particle flow */}
-              {conn.active && (
-                <line
-                  x1={conn.x1}
-                  y1={conn.y1}
-                  x2={conn.x2}
-                  y2={conn.y2}
-                  stroke="#38bdf8"
-                  strokeWidth={2}
-                  strokeDasharray="4, 8"
-                  opacity={0.9}
-                  className="animate-dash"
-                  style={{
-                    animation: 'dashAnimation 0.8s linear infinite',
-                  }}
-                />
-              )}
             </g>
           );
         })}
@@ -177,18 +149,6 @@ export const NetworkTopology: React.FC<NetworkTopologyProps> = ({ interactive = 
                 const cy = 20 + nIdx * (100 / (layer.count - 1));
                 return (
                   <g key={nIdx}>
-                    {/* Glowing outer halo if active */}
-                    {(isLayerActive || isHovered) && (
-                      <circle
-                        cx={layer.x}
-                        cy={cy}
-                        r={6}
-                        fill={layer.color}
-                        opacity={0.25}
-                        className="animate-ping"
-                      />
-                    )}
-
                     <circle
                       cx={layer.x}
                       cy={cy}
@@ -207,7 +167,7 @@ export const NetworkTopology: React.FC<NetworkTopologyProps> = ({ interactive = 
       </svg>
 
       {/* Layer Inspector Bar / Stage Details */}
-      <div className="w-full mt-1.5 pt-1 border-t border-[#1a1a1a] flex items-center justify-between text-[10px] font-mono text-[#737373]">
+      <div className="w-full mt-1.5 pt-1 border-t border-[#1a1a1a] flex flex-col items-start gap-1 text-[10px] font-mono text-[#737373]">
         {hoveredLayer !== null ? (
           <div className="flex items-center gap-1.5 text-white font-semibold animate-fadeIn">
             <Info className="w-3 h-3 text-[#f27d26]" />
@@ -216,23 +176,13 @@ export const NetworkTopology: React.FC<NetworkTopologyProps> = ({ interactive = 
             </span>
           </div>
         ) : (
-          <div className="flex items-center justify-between w-full">
-            <span className="text-[#a3a3a3]">Active Prop: Stage {pulseIndex + 1} ({layers[pulseIndex].name})</span>
+          <div className="flex flex-col items-start gap-0.5 w-full min-w-0">
+            <span className="min-w-0 truncate text-[#a3a3a3]">Active Layer: {layers[pulseIndex].name}</span>
             <span className="text-[9px] text-[#f27d26] font-bold">14x14 Heatmap Active</span>
           </div>
         )}
       </div>
 
-      <style>{`
-        @keyframes dashAnimation {
-          from {
-            stroke-dashoffset: 24;
-          }
-          to {
-            stroke-dashoffset: 0;
-          }
-        }
-      `}</style>
     </div>
   );
 };

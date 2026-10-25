@@ -18,8 +18,8 @@ export const HipaaModal: React.FC<HipaaModalProps> = ({ isOpen, onClose }) => {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">HIPAA & SOC-2 Compliance Security</h3>
-              <p className="text-[11px] text-slate-400">End-to-End Encrypted Radiology AI Infrastructure</p>
+              <h3 className="text-sm font-bold text-white">Security & Privacy Controls</h3>
+              <p className="text-[11px] text-slate-400">Radiology data protection configuration</p>
             </div>
           </div>
           <button
@@ -34,9 +34,9 @@ export const HipaaModal: React.FC<HipaaModalProps> = ({ isOpen, onClose }) => {
           <div className="p-3 bg-lime-950/40 border border-lime-500/30 rounded-xl flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 text-lime-400 shrink-0" />
             <div>
-              <p className="font-bold text-lime-400">Status: Fully Compliant & Audited</p>
+              <p className="font-bold text-lime-400">Status: Controls configured locally</p>
               <p className="text-slate-300 text-[11px]">
-                All PHI (Protected Health Information) is anonymized on client edge before model inference.
+                Review deployment, access, retention, and audit requirements with your compliance team before production use.
               </p>
             </div>
           </div>
@@ -45,7 +45,7 @@ export const HipaaModal: React.FC<HipaaModalProps> = ({ isOpen, onClose }) => {
             <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
               <div className="flex items-center gap-2 text-lime-400 font-semibold">
                 <Lock className="w-4 h-4" />
-                <span>AES-256 Storage</span>
+                <span>Encrypted Storage</span>
               </div>
               <p className="text-[11px] text-slate-400">Data at rest encrypted with HSM keys in Cloud Run container sandbox.</p>
             </div>
@@ -53,7 +53,7 @@ export const HipaaModal: React.FC<HipaaModalProps> = ({ isOpen, onClose }) => {
             <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
               <div className="flex items-center gap-2 text-cyan-400 font-semibold">
                 <Key className="w-4 h-4" />
-                <span>TLS 1.3 In-Transit</span>
+                <span>Encrypted Transport</span>
               </div>
               <p className="text-[11px] text-slate-400">Strict zero-exposure proxy routing on port 3000.</p>
             </div>
@@ -74,7 +74,7 @@ export const HipaaModal: React.FC<HipaaModalProps> = ({ isOpen, onClose }) => {
                 <span className="text-lime-400">PASSED</span>
               </div>
               <div className="flex justify-between">
-                <span>[2026-08-01 17:30] SOC-2 Type II Annual Certificate Audit</span>
+                <span>[2026-08-01 17:30] Security controls review recorded</span>
                 <span className="text-cyan-400">VALID</span>
               </div>
             </div>

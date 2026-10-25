@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Upload, FileUp, Sparkles, CheckCircle2 } from 'lucide-react';
+import { X, Upload, FileUp, Sparkles, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { ScanAnalysis } from '../types';
 import { generateMedicalScanSvg } from '../data/mockData';
 
@@ -24,6 +24,8 @@ export const UploadDicomModal: React.FC<UploadDicomModalProps> = ({
   const [dragOver, setDragOver] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [uploadedBase64, setUploadedBase64] = useState<string | null>(null);
+  const [uploadedMimeType, setUploadedMimeType] = useState('image/png');
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -36,6 +38,8 @@ export const UploadDicomModal: React.FC<UploadDicomModalProps> = ({
 
   const processFile = (file: File) => {
     setUploadedFileName(file.name);
+    setUploadedMimeType(file.type || 'application/octet-stream');
+    setAnalysisError(null);
     const reader = new FileReader();
     reader.onload = (event) => {
       if (event.target?.result) {
@@ -54,10 +58,15 @@ export const UploadDicomModal: React.FC<UploadDicomModalProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           imageBase64: uploadedBase64 || '',
+          mimeType: uploadedMimeType,
           modality: `${modality} Chest`,
           clinicalNotes,
         }),
       });
+
+      if (!response.ok) {
+        throw new Error('The analysis service is unavailable. Check the server configuration and try again.');
+      }
 
       const resData = await response.json();
       const aiData = resData?.data || {};
@@ -89,7 +98,8 @@ export const UploadDicomModal: React.FC<UploadDicomModalProps> = ({
         }),
         doctor: 'Dr. Rohan',
         gradCamOn: true,
-        aiModel: 'CNN-V4',
+        aiModel: resData?.isRealAI ? 'Gemini Vision' : 'Demo Preview',
+        analysisMode: resData?.isRealAI ? 'live' : 'demo',
         acquiredTime: 'Just Now',
         clinicalNotes,
         thumbnailUrl: scanImage,
@@ -107,8 +117,9 @@ export const UploadDicomModal: React.FC<UploadDicomModalProps> = ({
       onScanUploaded(newScan);
       setIsAnalyzing(false);
       onClose();
-    } catch {
+    } catch (error) {
       setIsAnalyzing(false);
+      setAnalysisError(error instanceof Error ? error.message : 'Analysis failed. Please try again.');
     }
   };
 
@@ -256,6 +267,12 @@ export const UploadDicomModal: React.FC<UploadDicomModalProps> = ({
           </div>
 
           <div className="pt-2 flex items-center justify-end gap-2">
+            {analysisError && (
+              <div className="mr-auto flex items-center gap-1.5 text-[10px] text-[#f87171] max-w-[250px]" role="alert">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>{analysisError}</span>
+              </div>
+            )}
             <button
               onClick={onClose}
               className="px-4 py-2 rounded-xl bg-[#050505] border border-[#1a1a1a] text-[#737373] hover:text-white hover:border-[#262626] transition-colors cursor-pointer"

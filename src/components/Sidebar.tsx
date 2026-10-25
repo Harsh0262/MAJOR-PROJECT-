@@ -49,7 +49,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside className="w-60 h-screen bg-[#080808] border-r border-[#1a1a1a] flex flex-col justify-between select-none shrink-0 text-[#e5e5e5]">
+    <aside className="app-sidebar w-60 h-screen bg-[#080808] border-r border-[#1a1a1a] flex flex-col justify-between select-none shrink-0 text-[#e5e5e5]">
       <div>
         {/* Brand Header */}
         <div className="h-14 px-4 border-b border-[#1a1a1a] flex items-center gap-3">
@@ -81,7 +81,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-[#f27d26]' : 'bg-[#262626]'}`} />
+                    <div className={`w-4 h-4 flex items-center justify-center ${isActive ? 'text-[#f27d26]' : 'text-[#525252]'}`}>
+                      {item.icon}
+                    </div>
                     <span className={isActive ? 'text-white' : 'text-[#a3a3a3]'}>
                       {item.label}
                     </span>
@@ -124,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Footer Section */}
       <div className="p-3 border-t border-[#1a1a1a] space-y-2">
-        {/* HIPAA Compliance Badge */}
+        {/* Security controls summary */}
         <button
           onClick={onShowHipaaModal}
           className="w-full bg-[#050505] border border-[#1a1a1a] hover:border-[#262626] p-2.5 rounded-xl flex items-center gap-2.5 transition-all text-left cursor-pointer"
@@ -134,10 +136,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           <div className="flex-1 overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-white">HIPAA Secure</span>
+              <span className="text-[11px] font-medium text-white">Security Controls</span>
               <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80]" />
             </div>
-            <p className="text-[10px] text-[#737373] truncate">AES-256 Encrypted</p>
+            <p className="text-[10px] text-[#737373] truncate">Review before deployment</p>
           </div>
         </button>
 

@@ -261,7 +261,7 @@ export const AiIngestionPipelineModal: React.FC<AiIngestionPipelineModalProps> =
           </div>
 
           <button
-            onClick={onClose}
+            onClick={totalPercent === 100 ? onComplete : onClose}
             className="px-4 py-2 rounded-xl bg-[#f27d26] hover:bg-[#e06c1b] text-white font-medium text-xs transition-colors cursor-pointer"
           >
             {totalPercent === 100 ? 'View Diagnostic Results' : 'Close & Run in Background'}

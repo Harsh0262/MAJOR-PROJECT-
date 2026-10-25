@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileText, Printer, Download, Sparkles, Search, FileDown, Check, ChevronDown, Archive, Eye, Users, Mail, ShieldCheck } from 'lucide-react';
 import { INITIAL_REPORTS } from '../data/mockData';
 import { DiagnosticReport, ScanAnalysis, Patient } from '../types';
@@ -7,6 +7,7 @@ import { PrintReportModal } from '../components/PrintReportModal';
 
 interface ReportsViewProps {
   scans: ScanAnalysis[];
+  selectedScanId?: string;
   onSelectScan?: (scan: ScanAnalysis) => void;
   onNavigateToPatient?: (patientId: string) => void;
   onOpenEmailModal?: (config: { scan?: ScanAnalysis | null; patient?: Patient | null; report?: DiagnosticReport | null; recipientType?: 'patient' | 'doctor' }) => void;
@@ -14,16 +15,48 @@ interface ReportsViewProps {
 
 export const ReportsView: React.FC<ReportsViewProps> = ({
   scans,
+  selectedScanId,
   onSelectScan,
   onNavigateToPatient,
   onOpenEmailModal,
 }) => {
-  const [reports] = useState<DiagnosticReport[]>(INITIAL_REPORTS);
+  const [reports, setReports] = useState<DiagnosticReport[]>(INITIAL_REPORTS);
   const [selectedReport, setSelectedReport] = useState<DiagnosticReport>(reports[0]);
   const [searchQuery, setSearchQuery] = useState('');
   const [exportDropdownOpen, setExportDropdownOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!selectedScanId) return;
+    const scan = scans.find((candidate) => candidate.id === selectedScanId);
+    if (!scan) return;
+
+    const existingReport = reports.find((report) => report.scanId === scan.id);
+    if (existingReport) {
+      setSelectedReport(existingReport);
+      return;
+    }
+
+    const generatedReport: DiagnosticReport = {
+      id: `report-${scan.id}`,
+      reportNumber: `RPT-${scan.id.replace(/\D/g, '').slice(-6) || '000000'}`,
+      patientName: scan.patientName,
+      patientId: scan.patientId,
+      scanId: scan.id,
+      modality: scan.study,
+      studyDate: scan.dateTime,
+      reportDate: scan.dateTime,
+      radiologist: scan.doctor,
+      findings: scan.summary || scan.finding,
+      impression: scan.finding,
+      icd10: 'R93.7',
+      status: 'Draft',
+      aiConfidence: scan.confidence,
+    };
+    setReports((currentReports) => [generatedReport, ...currentReports]);
+    setSelectedReport(generatedReport);
+  }, [reports, scans, selectedScanId]);
 
   const matchedScan = scans.find(
     (s) => s.id === selectedReport.scanId || s.patientId === selectedReport.patientId
